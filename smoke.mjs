@@ -30,12 +30,11 @@ check('icon links present', await page.evaluate(() =>
   !!document.querySelector('link[rel="icon"]')));
 check('7 grade buttons', await page.evaluate(() =>
   document.querySelectorAll('#grade-shelf .btn').length === 7));
-check('5級 is open (no tag)', await page.evaluate(() => {
-  const b = document.querySelectorAll('#grade-shelf .btn')[0];
-  return b.dataset.grade === 'g5' && !b.textContent.includes('準備中') && !b.textContent.includes('未解放');
-}));
-check('4・3・準2級 marked 準備中', await page.evaluate(() =>
-  [...document.querySelectorAll('#grade-shelf .btn')].slice(1, 4)
+check('5級・4級 are open (no tag)', await page.evaluate(() =>
+  [...document.querySelectorAll('#grade-shelf .btn')].slice(0, 2)
+    .every(b => !b.textContent.includes('準備中') && !b.textContent.includes('未解放'))));
+check('3・準2級 marked 準備中', await page.evaluate(() =>
+  [...document.querySelectorAll('#grade-shelf .btn')].slice(2, 4)
     .every(b => b.textContent.includes('準備中'))));
 check('2・準1・1級 marked 未解放', await page.evaluate(() =>
   [...document.querySelectorAll('#grade-shelf .btn')].slice(4)
@@ -45,12 +44,14 @@ check('save initialized with unlock state', await page.evaluate(() => {
   return s && s.wrong && Object.keys(s.wrong).length === 7 &&
     s.unlocked && s.unlocked.g2 === false && s.unlocked.gj1 === false && s.unlocked.g1 === false;
 }));
-check('data file loaded (56 questions)', await page.evaluate(() =>
+check('data files loaded (g5+g4, 56 questions each)', await page.evaluate(() =>
   window.__kaku.data.g5.questions.length === 56 &&
-  Object.keys(window.__kaku.data.g5.kanji).length === 12));
+  Object.keys(window.__kaku.data.g5.kanji).length === 12 &&
+  window.__kaku.data.g4.questions.length === 56 &&
+  Object.keys(window.__kaku.data.g4.kanji).length === 12));
 
-/* open 5級 -> mode screen */
-await page.evaluate(() => document.querySelectorAll('#grade-shelf .btn')[0].click());
+/* open 4級 -> mode screen (flow test runs on the newest grade) */
+await page.evaluate(() => document.querySelectorAll('#grade-shelf .btn')[1].click());
 await new Promise(r => setTimeout(r, 150));
 check('mode screen after grade click', (await active()) === 'screen-mode');
 check('review is soon with 0 wrong', await page.evaluate(() =>
@@ -70,7 +71,7 @@ async function drawCurrentKanji(){
   await page.evaluate(() => {
     const S = window.__kaku.session;
     const q = S.list[S.idx];
-    const ref = window.__kaku.data.g5.kanji[q.target];
+    const ref = window.__kaku.data[window.__kaku.grade.id].kanji[q.target];
     const pad = document.getElementById('pad');
     const rect = pad.getBoundingClientRect();
     const toClient = (v, isX) => isX
@@ -96,7 +97,7 @@ await answerChoiceCorrectly();
 check('correct feedback shown', await page.evaluate(() =>
   document.querySelector('#screen-quiz .feedback').textContent.includes('正解です')));
 check('no wrong recorded for correct answer', await page.evaluate(() =>
-  window.__kaku.save.wrong.g5.length === 0));
+  window.__kaku.save.wrong.g4.length === 0));
 
 /* advance until a writing question appears (pool pattern: 4 choice + 1 write) */
 for (let i = 0; i < 4; i++){
