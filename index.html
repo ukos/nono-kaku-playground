@@ -171,7 +171,7 @@
       本アプリは、日本漢字能力検定（漢検）の試験対策を目的とした非公式の学習アプリです。問題は審査基準の範囲に沿って作成したオリジナル問題です。<br>
       筆順・画数のデータ： KanjiVG（CC BY-SA 3.0）
     </p>
-    <div class="ver">KAKU ver. 0.13</div>
+    <div class="ver">KAKU ver. 0.14</div>
   </section>
 
   <!-- ===== mode screen ===== -->
@@ -231,6 +231,7 @@
 
 </div>
 
+<script src="data/g8.js"></script>
 <script src="data/g5.js"></script>
 <script src="data/g4.js"></script>
 <script src="data/g3.js"></script>
@@ -241,6 +242,9 @@
 <script>
 /* ===== grades: 初期は5〜準2級、2級から上は模擬試験合格で順に解放 ===== */
 const GRADES = [
+  { id:'g8',  name:'8級',   pass:0.8, minutes:40 },
+  { id:'g7',  name:'7級',   pass:0.7 },
+  { id:'g6',  name:'6級',   pass:0.7 },
   { id:'g5',  name:'5級',   pass:0.7 }, { id:'g4', name:'4級', pass:0.7 },
   { id:'g3',  name:'3級',   pass:0.7 },
   { id:'gj2', name:'準2級', pass:0.7 },
@@ -248,7 +252,7 @@ const GRADES = [
   { id:'gj1', name:'準1級', locked:true, pass:0.8 },
   { id:'g1',  name:'1級',   locked:true, pass:0.8 }
 ];
-const OPEN_GRADES = new Set(['g5', 'g4', 'g3', 'gj2', 'g2', 'gj1', 'g1']);
+const OPEN_GRADES = new Set(['g8', 'g5', 'g4', 'g3', 'gj2', 'g2', 'gj1', 'g1']);
 const NEXT_UNLOCK = { gj2:'g2', g2:'gj1', gj1:'g1' };
 const GRADE_NAME = Object.fromEntries(GRADES.map(g => [g.id, g.name]));
 /* 模擬試験の基準（協会の合格基準に準拠： 5級〜準2級は70%程度、2級・準1級・1級は80%程度。
@@ -342,7 +346,7 @@ function startSession(mode){
       data.questions.filter(q => q.t === 'w').slice(0, MOCK_WRITE));
   }
   stopTimer();
-  S = { mode, list, idx: 0, correct: 0, results: [], remain: MOCK_MINUTES * 60 };
+  S = { mode, list, idx: 0, correct: 0, results: [], remain: (currentGrade.minutes || MOCK_MINUTES) * 60 };
   if (mode === 'mock'){
     S.timer = setInterval(() => {
       S.remain--;

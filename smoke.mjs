@@ -28,21 +28,26 @@ check('background matches logo cream', await page.evaluate(() =>
 check('icon links present', await page.evaluate(() =>
   !!document.querySelector('link[rel="apple-touch-icon"]') &&
   !!document.querySelector('link[rel="icon"]')));
-check('7 grade buttons', await page.evaluate(() =>
-  document.querySelectorAll('#grade-shelf .btn').length === 7));
-check('5級・4級・3級・準2級 are open (no tag)', await page.evaluate(() =>
-  [...document.querySelectorAll('#grade-shelf .btn')].slice(0, 4)
-    .every(b => !b.textContent.includes('準備中') && !b.textContent.includes('未解放'))));
+check('10 grade buttons', await page.evaluate(() =>
+  document.querySelectorAll('#grade-shelf .btn').length === 10));
+check('8級 and 5級・4級・3級・準2級 are open (no tag)', await page.evaluate(() => {
+  const bs = [...document.querySelectorAll('#grade-shelf .btn')];
+  return [0, 3, 4, 5, 6].every(i =>
+    !bs[i].textContent.includes('準備中') && !bs[i].textContent.includes('未解放'));
+}));
+check('7級・6級 marked 準備中', await page.evaluate(() =>
+  [...document.querySelectorAll('#grade-shelf .btn')].slice(1, 3)
+    .every(b => b.textContent.includes('準備中'))));
 check('2・準1・1級 marked 未解放', await page.evaluate(() =>
-  [...document.querySelectorAll('#grade-shelf .btn')].slice(4)
+  [...document.querySelectorAll('#grade-shelf .btn')].slice(7)
     .every(b => b.textContent.includes('未解放'))));
 check('save initialized with unlock state', await page.evaluate(() => {
   const s = JSON.parse(localStorage.getItem('kaku-save-v1'));
-  return s && s.wrong && Object.keys(s.wrong).length === 7 &&
+  return s && s.wrong && Object.keys(s.wrong).length === 10 &&
     s.unlocked && s.unlocked.g2 === false && s.unlocked.gj1 === false && s.unlocked.g1 === false;
 }));
-check('data files loaded (all 7 grades, 56 questions each)', await page.evaluate(() =>
-  ['g5', 'g4', 'g3', 'gj2', 'g2', 'gj1', 'g1'].every(id =>
+check('data files loaded (8 grades with data, 56 questions each)', await page.evaluate(() =>
+  ['g8', 'g5', 'g4', 'g3', 'gj2', 'g2', 'gj1', 'g1'].every(id =>
     window.__kaku.data[id].questions.length === 56 &&
     Object.keys(window.__kaku.data[id].kanji).length === 12)));
 
@@ -54,7 +59,7 @@ await page.evaluate(() => {
   localStorage.setItem('kaku-save-v1', JSON.stringify(s));
 });
 await page.reload({ waitUntil: 'networkidle0' });
-await page.evaluate(() => document.querySelectorAll('#grade-shelf .btn')[6].click());
+await page.evaluate(() => document.querySelectorAll('#grade-shelf .btn')[9].click());
 await new Promise(r => setTimeout(r, 150));
 check('mode screen after grade click', (await active()) === 'screen-mode');
 check('review is soon with 0 wrong', await page.evaluate(() =>
@@ -153,7 +158,7 @@ check('passing 1級 mock shows no further unlock (final grade)', await page.eval
 await page.evaluate(() => document.getElementById('result-to-title').click());
 await new Promise(r => setTimeout(r, 100));
 check('1級 is fully open on the shelf (no 未解放・準備中 tag)', await page.evaluate(() => {
-  const b = document.querySelectorAll('#grade-shelf .btn')[6];
+  const b = document.querySelectorAll('#grade-shelf .btn')[9];
   return !b.textContent.includes('準備中') && !b.textContent.includes('未解放');
 }));
 
