@@ -1,98 +1,238 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KAKU — Every Stroke Counts</title>
+<meta name="description" content="漢検（日本漢字能力検定）の試験対策アプリ。知識系は選択式、書き取りは手書き＋筆順・画数チェック。問題はオリジナル。">
 <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <style>
   :root{
-    --paper:#f7f0dd; --paper2:#efe6d0; --ink:#1d1a16; --ink2:#4a443b;
-    --vermillion:#c73e1d; --indigo:#2e4057; --line:#d8cdb2; --card:#fffdf6;
+    --bg:#f7f0dd;          /* ロゴの背景色（クリーム） */
+    --paper:#fffdf4;
+    --paper2:#efe5cb;
+    --ink:#26221a;
+    --verm:#b3402a;         /* 朱 */
+    --indigo:#2e4a6b;       /* 藍 */
+    --gold:#a97e1f;
+    --green:#3d6b35;
+    --line:#26221a;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-  html,body{margin:0;padding:0;}
+  html,body{margin:0; padding:0;}
   body{
+    background:var(--bg); color:var(--ink);
     font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
-    background:var(--paper); color:var(--ink);
-    touch-action:manipulation;
+    min-height:100vh;
   }
-  #app{max-width:480px;margin:0 auto;padding:16px 14px 32px;min-height:100vh;}
+  .wrap{max-width:480px; margin:0 auto; padding:20px 16px 40px;}
   .screen{display:none;}
   .screen.active{display:block;}
 
-  /* ---------- title ---------- */
-  .logo-img{display:block; width:100%; height:auto; margin-top:6px;}
-  .shelf-head{margin:22px 2px 8px;font-size:14px;font-weight:700;color:var(--ink2);letter-spacing:.08em;}
-  .btn{
-    display:block; width:100%; text-align:left; white-space:nowrap; overflow:hidden;
-    font-size:17px; font-weight:700; color:var(--ink);
-    background:var(--card); border:1.5px solid var(--ink); border-radius:6px;
-    padding:14px 16px; margin:0 0 10px; cursor:pointer;
+  /* ===== title ===== */
+  .logo-frame{
+    background:#fff; border:3px solid var(--line); border-radius:18px;
+    padding:10px; box-shadow:0 4px 0 rgba(38,34,26,.9);
+    margin:8px 0 6px;
   }
-  .btn:active{transform:translateY(1px);}
+  .logo-frame img{display:block; width:100%; height:auto; border-radius:10px;}
+  .shelf-label{
+    font-weight:700; letter-spacing:.14em; font-size:13px; color:var(--indigo);
+    margin:20px 2px 8px;
+  }
+  .btn{
+    display:flex; align-items:center; justify-content:flex-start; gap:8px;
+    width:100%; padding:14px 16px; margin:0 0 10px;
+    background:var(--paper); color:var(--ink);
+    border:2.5px solid var(--line); border-radius:12px;
+    font-size:17px; font-weight:700; font-family:inherit;
+    cursor:pointer; box-shadow:0 3px 0 rgba(38,34,26,.9);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    text-align:left;
+  }
+  .btn:active{transform:translateY(2px); box-shadow:0 1px 0 rgba(38,34,26,.9);}
   .btn .tag{
-    float:right; font-size:12px; font-weight:700; color:#fff; background:#9a917e;
-    border-radius:3px; padding:2px 8px; margin-top:2px;
+    margin-left:auto; font-size:11px; font-weight:700; letter-spacing:.08em;
+    background:var(--gold); color:#fff; border-radius:999px; padding:3px 9px;
+    white-space:nowrap;
   }
   .btn.soon{color:#8a8172; border-color:#b6ab90; background:var(--paper2); cursor:default;}
   .btn .tag.lock{background:var(--indigo);}
-  .foot{margin-top:20px;font-size:11px;line-height:1.7;color:var(--ink2);}
-  .ver{margin-top:6px;font-size:11px;color:#9a917e;text-align:right;}
-
-  /* ---------- mode ---------- */
-  .mode-head{font-size:22px;font-weight:900;margin:8px 2px 4px;}
-  .mode-sub{font-size:13px;color:var(--ink2);margin:0 2px 18px;}
-  .btn .desc{display:block;font-size:12px;font-weight:400;color:var(--ink2);margin-top:3px;white-space:normal;}
-  .back-btn{
-    display:block;width:100%;text-align:left;white-space:nowrap;
-    font-size:15px;font-weight:700;color:var(--paper);
-    background:var(--indigo);border:none;border-radius:6px;
-    padding:13px 16px;margin:18px 0 0;cursor:pointer;
+  .btn .desc{
+    display:block; font-size:12.5px; font-weight:400; color:#6d6350;
+    white-space:normal; margin-top:3px; line-height:1.5;
   }
+  .btn .grow{flex:1 1 auto; min-width:0;}
+  .foot{
+    margin-top:22px; font-size:12px; line-height:1.7; color:#6d6350;
+  }
+  .ver{text-align:center; font-size:11px; color:#a2936f; letter-spacing:.2em; margin-top:14px;}
+
+  /* ===== mode ===== */
+  .back{
+    display:inline-block; background:none; border:none; color:var(--indigo);
+    font-size:14px; font-weight:700; font-family:inherit; cursor:pointer; padding:6px 0;
+  }
+  h2.grade-name{font-size:26px; margin:6px 0 4px; letter-spacing:.06em;}
+  .mode-sub{font-size:13px; color:#6d6350; margin:0 0 18px;}
+
+  /* ===== quiz / write ===== */
+  .qhead{
+    display:flex; align-items:center; gap:8px; margin:10px 0 12px;
+    font-size:13px; font-weight:700; color:var(--indigo); letter-spacing:.06em;
+  }
+  .qhead .cat{
+    background:var(--indigo); color:#fff; border-radius:999px; padding:3px 10px;
+    font-size:11.5px; letter-spacing:.08em;
+  }
+  .qhead .timer{margin-left:auto; color:var(--verm); font-variant-numeric:tabular-nums;}
+  .qtext{
+    font-size:18.5px; line-height:1.75; font-weight:700;
+    background:var(--paper); border:2.5px solid var(--line); border-radius:12px;
+    padding:16px; margin:0 0 14px;
+  }
+  .choices .btn{font-weight:400; font-size:16.5px;}
+  .choices .btn.selected{border-color:var(--indigo); background:#e8eef4;}
+  .choices .btn.correct{border-color:var(--green); background:#e6efdf; font-weight:700;}
+  .choices .btn.wrong{border-color:var(--verm); background:#f7e3dc; font-weight:700;}
+  .choices .btn:disabled{cursor:default; opacity:1;}
+  .feedback{
+    display:none; border-radius:12px; padding:13px 15px; margin:0 0 12px;
+    font-size:14.5px; line-height:1.7; border:2px solid var(--line);
+  }
+  .feedback.show{display:block;}
+  .feedback.ok{background:#e6efdf; border-color:var(--green);}
+  .feedback.ng{background:#f7e3dc; border-color:var(--verm);}
+  .feedback .verdict{font-weight:700; font-size:16px; display:block; margin-bottom:4px;}
+  .next-row{display:none;}
+  .next-row.show{display:block;}
+  .btn.primary{background:var(--verm); color:#fff; border-color:var(--line); justify-content:center;}
+  .btn.ghost{background:var(--paper2); justify-content:center; font-size:14.5px; padding:11px 16px;}
+
+  .canvas-wrap{
+    background:var(--paper); border:2.5px solid var(--line); border-radius:12px;
+    padding:10px; margin:0 0 12px; text-align:center;
+  }
+  canvas#pad{
+    width:min(78vw,300px); height:min(78vw,300px);
+    background:
+      linear-gradient(to right, transparent calc(50% - .75px), #ddd2ae calc(50% - .75px), #ddd2ae calc(50% + .75px), transparent calc(50% + .75px)),
+      linear-gradient(to bottom, transparent calc(50% - .75px), #ddd2ae calc(50% - .75px), #ddd2ae calc(50% + .75px), transparent calc(50% + .75px)),
+      #fffef9;
+    border:1.5px solid #cfc096; border-radius:8px; touch-action:none;
+  }
+  .write-btns{display:flex; gap:10px;}
+  .write-btns .btn{margin:0;}
+  .overlay-box{display:none; text-align:center; margin:0 0 12px;}
+  .overlay-box.show{display:block;}
+  .overlay-box svg{width:180px; height:180px; background:#fffef9; border:1.5px solid #cfc096; border-radius:8px;}
+  .overlay-cap{font-size:12px; color:#6d6350; margin-top:6px; line-height:1.6;}
+
+  /* ===== result ===== */
+  .score-box{
+    background:var(--paper); border:2.5px solid var(--line); border-radius:12px;
+    padding:18px 16px; text-align:center; margin:10px 0 14px;
+  }
+  .score-big{font-size:34px; font-weight:700; letter-spacing:.04em;}
+  .score-sub{font-size:13.5px; color:#6d6350; margin-top:4px;}
+  .pass-badge{
+    display:inline-block; margin-top:10px; padding:5px 18px; border-radius:999px;
+    font-weight:700; font-size:16px; color:#fff; background:var(--green);
+  }
+  .pass-badge.fail{background:var(--verm);}
+  .unlock-note{
+    display:none; margin:0 0 14px; padding:12px 15px; border-radius:12px;
+    background:#fdf3d0; border:2px solid var(--gold); font-size:14.5px; line-height:1.7;
+  }
+  .unlock-note.show{display:block;}
+  .wrong-item{
+    background:var(--paper); border:2px solid #b6ab90; border-radius:10px;
+    padding:11px 13px; margin:0 0 9px; font-size:14px; line-height:1.65;
+  }
+  .wrong-item .wa{color:var(--verm); font-weight:700;}
+  .wrong-item .ca{color:var(--green); font-weight:700;}
 </style>
 </head>
 <body>
-<div id="app">
+<div class="wrap">
 
-  <!-- ===== title ===== -->
+  <!-- ===== title screen ===== -->
   <section id="screen-title" class="screen active">
-    <img class="logo-img" src="logo.jpg" alt="KAKU — Every Stroke Counts">
-
-    <div class="shelf-head">級を選んでください</div>
+    <div class="logo-frame">
+      <img src="logo.jpg" alt="KAKU — Every Stroke Counts">
+    </div>
+    <p class="shelf-label">級を選んでください</p>
     <div id="grade-shelf"></div>
-
     <p class="foot">
       2級は準2級の模擬試験に合格すると、準1級は2級の、1級は準1級の模擬試験に合格すると解放されます。<br>
       ※準1級・1級では、筆順データ（KanjiVG）に収録のない一部の漢字は出題対象外です。<br>
-      本アプリは、日本漢字能力検定（漢検）の試験対策を目的とした非公式の学習アプリです。問題は審査基準の範囲に沿って作成したオリジナル問題です。
+      本アプリは、日本漢字能力検定（漢検）の試験対策を目的とした非公式の学習アプリです。問題は審査基準の範囲に沿って作成したオリジナル問題です。<br>
+      筆順・画数のデータ： KanjiVG（CC BY-SA 3.0）
     </p>
-    <div class="ver">KAKU ver. 0.4</div>
+    <div class="ver">KAKU ver. 0.5</div>
   </section>
 
-  <!-- ===== mode ===== -->
+  <!-- ===== mode screen ===== -->
   <section id="screen-mode" class="screen">
-    <div class="mode-head" id="mode-grade-name"></div>
-    <p class="mode-sub">モードを選んでください</p>
-    <button class="btn" data-mode="study">試験対策編<span class="desc">分野ごとに解いて、その場で解説を確認します</span></button>
-    <button class="btn" data-mode="mock">模擬試験<span class="desc">本番の形式で通しで解きます（字形は採点対象外です）</span></button>
-    <button class="btn" data-mode="review">間違えた問題の復習<span class="desc">間違えた問題だけを解き直します</span></button>
-    <button class="back-btn" id="btn-back-title">← 級の選択へ戻る</button>
+    <button class="back" id="mode-back">← 級の選択へ戻る</button>
+    <h2 class="grade-name" id="mode-grade-name">5級</h2>
+    <p class="mode-sub">モードを選んでください。</p>
+    <button class="btn" data-mode="practice">
+      <span class="grow">試験対策編<span class="desc">1問ごとに判定と解説が出ます。全問題に挑戦できます。</span></span>
+    </button>
+    <button class="btn" data-mode="mock">
+      <span class="grow">模擬試験<span class="desc" id="mock-desc">本試験形式の問題数・制限時間で通しで解きます。合格すると上の級が解放されます。</span></span>
+    </button>
+    <button class="btn" data-mode="review">
+      <span class="grow">間違えた問題の復習<span class="desc" id="review-desc">間違えた問題が 0 件あります。</span></span>
+    </button>
   </section>
 
-  <!-- ===== placeholder (per-mode body, built out from v0.2) ===== -->
-  <section id="screen-soon" class="screen">
-    <div class="mode-head" id="soon-head"></div>
-    <p class="mode-sub">このモードは準備中です。</p>
-    <button class="back-btn" id="btn-back-mode">← モード選択へ戻る</button>
+  <!-- ===== quiz screen (choice) ===== -->
+  <section id="screen-quiz" class="screen">
+    <button class="back" data-quit>← やめる</button>
+    <div class="qhead"><span class="prog"></span><span class="cat"></span><span class="timer"></span></div>
+    <p class="qtext"></p>
+    <div class="choices"></div>
+    <div class="feedback"></div>
+    <div class="next-row"><button class="btn primary" id="quiz-next">次の問題へ</button></div>
+  </section>
+
+  <!-- ===== write screen ===== -->
+  <section id="screen-write" class="screen">
+    <button class="back" data-quit>← やめる</button>
+    <div class="qhead"><span class="prog"></span><span class="cat"></span><span class="timer"></span></div>
+    <p class="qtext"></p>
+    <div class="canvas-wrap"><canvas id="pad" width="300" height="300"></canvas></div>
+    <div class="overlay-box" id="overlay-box"></div>
+    <div class="feedback" id="write-feedback"></div>
+    <div class="write-btns">
+      <button class="btn ghost" id="write-clear">書き直す</button>
+      <button class="btn primary" id="write-judge">判定する</button>
+    </div>
+    <div class="next-row" id="write-next-row"><button class="btn primary" id="write-next">次の問題へ</button></div>
+  </section>
+
+  <!-- ===== result screen ===== -->
+  <section id="screen-result" class="screen">
+    <h2 class="grade-name" id="result-title">結果</h2>
+    <div class="score-box">
+      <div class="score-big" id="result-score">0 / 0</div>
+      <div class="score-sub" id="result-sub"></div>
+      <div id="result-badge"></div>
+    </div>
+    <div class="unlock-note" id="unlock-note"></div>
+    <div id="wrong-list"></div>
+    <button class="btn primary" id="result-to-mode">モード選択へ戻る</button>
+    <button class="btn ghost" id="result-to-title">タイトルへ戻る</button>
   </section>
 
 </div>
 
+<script src="data/g5.js"></script>
 <script>
-'use strict';
 /* ===== grades: 初期は5〜準2級、2級から上は模擬試験合格で順に解放 ===== */
 const GRADES = [
   { id:'g5',  name:'5級'   }, { id:'g4', name:'4級' }, { id:'g3', name:'3級' },
@@ -100,8 +240,11 @@ const GRADES = [
   { id:'g2',  name:'2級',   locked:true },
   { id:'gj1', name:'準1級', locked:true }, { id:'g1', name:'1級', locked:true }
 ];
-/* 収録済みの級はここへ id を追加する（v0.4 は全級準備中） */
-const OPEN_GRADES = new Set([]);
+const OPEN_GRADES = new Set(['g5']);
+const NEXT_UNLOCK = { gj2:'g2', g2:'gj1', gj1:'g1' };
+const GRADE_NAME = Object.fromEntries(GRADES.map(g => [g.id, g.name]));
+/* 模擬試験の暫定基準（本試験準拠。合格判定の細部は未決のため暫定値） */
+const MOCK_CHOICE = 20, MOCK_WRITE = 4, MOCK_MINUTES = 60, MOCK_PASS_RATE = 0.7;
 
 /* ===== save ===== */
 const SAVE_KEY = 'kaku-save-v1';
@@ -112,51 +255,328 @@ function loadSave(){
   if (!s.wrong || typeof s.wrong !== 'object') s.wrong = {};
   if (!s.unlocked || typeof s.unlocked !== 'object') s.unlocked = {};
   GRADES.forEach(g => { if (!Array.isArray(s.wrong[g.id])) s.wrong[g.id] = []; });
-  if (typeof s.unlocked.g2 !== 'boolean') s.unlocked.g2 = false;
-  if (typeof s.unlocked.gj1 !== 'boolean') s.unlocked.gj1 = false;
-  if (typeof s.unlocked.g1 !== 'boolean') s.unlocked.g1 = false;
+  ['g2','gj1','g1'].forEach(id => { if (typeof s.unlocked[id] !== 'boolean') s.unlocked[id] = false; });
   localStorage.setItem(SAVE_KEY, JSON.stringify(s));
   return s;
 }
+function persist(){ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }
 const save = loadSave();
 
-/* ===== screens ===== */
+/* ===== screen switching ===== */
 function show(id){
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
   document.getElementById(id).classList.add('active');
-  window.scrollTo(0,0);
+  window.scrollTo(0, 0);
 }
 
-/* ===== grade shelf ===== */
+/* ===== title: grade shelf ===== */
 let currentGrade = null;
-const shelf = document.getElementById('grade-shelf');
-GRADES.forEach(g => {
-  const b = document.createElement('button');
-  const locked = g.locked && !save.unlocked[g.id];
-  const open = !locked && OPEN_GRADES.has(g.id);
-  b.className = 'btn' + (open ? '' : ' soon');
-  b.dataset.grade = g.id;
-  b.innerHTML = g.name + (locked ? '<span class="tag lock">未解放</span>'
-                     : open ? '' : '<span class="tag">準備中</span>');
-  b.addEventListener('click', () => {
-    if (!open) return;
-    currentGrade = g;
-    document.getElementById('mode-grade-name').textContent = g.name;
-    show('screen-mode');
+function renderShelf(){
+  const shelf = document.getElementById('grade-shelf');
+  shelf.innerHTML = '';
+  GRADES.forEach(g => {
+    const b = document.createElement('button');
+    const locked = g.locked && !save.unlocked[g.id];
+    const open = !locked && OPEN_GRADES.has(g.id);
+    b.className = 'btn' + (open ? '' : ' soon');
+    b.dataset.grade = g.id;
+    b.innerHTML = g.name + (locked ? '<span class="tag lock">未解放</span>'
+                       : open ? '' : '<span class="tag">準備中</span>');
+    b.addEventListener('click', () => {
+      if (!open) return;
+      currentGrade = g;
+      document.getElementById('mode-grade-name').textContent = g.name;
+      refreshModeScreen();
+      show('screen-mode');
+    });
+    shelf.appendChild(b);
   });
-  shelf.appendChild(b);
+}
+renderShelf();
+
+/* ===== mode screen ===== */
+document.getElementById('mode-back').addEventListener('click', () => { renderShelf(); show('screen-title'); });
+function refreshModeScreen(){
+  const n = save.wrong[currentGrade.id].length;
+  document.getElementById('review-desc').textContent =
+    n ? `間違えた問題が ${n} 件あります。正解するとリストから外れます。`
+      : '間違えた問題はまだありません。';
+  document.querySelector('[data-mode="review"]').classList.toggle('soon', n === 0);
+}
+document.querySelectorAll('[data-mode]').forEach(b => {
+  b.addEventListener('click', () => startSession(b.dataset.mode));
 });
 
-/* ===== mode ===== */
-document.querySelectorAll('#screen-mode [data-mode]').forEach(b => {
-  b.addEventListener('click', () => {
-    document.getElementById('soon-head').textContent =
-      (currentGrade ? currentGrade.name : '') + ' ― ' + b.textContent.trim();
-    show('screen-soon');
+/* ===== session ===== */
+let S = null;
+function gradeData(){ return (window.KAKU_DATA || {})[currentGrade.id]; }
+function interleave(choice, write){
+  const pool = []; let ci = 0, wi = 0;
+  while (ci < choice.length || wi < write.length){
+    for (let k = 0; k < 4 && ci < choice.length; k++) pool.push(choice[ci++]);
+    if (wi < write.length) pool.push(write[wi++]);
+  }
+  return pool;
+}
+function startSession(mode){
+  const data = gradeData(); if (!data) return;
+  let list;
+  if (mode === 'practice') list = data.questions.slice();
+  else if (mode === 'review'){
+    const ids = save.wrong[currentGrade.id];
+    list = data.questions.filter(q => ids.includes(q.id));
+    if (!list.length) return;
+  }
+  else if (mode === 'mock'){
+    list = interleave(
+      data.questions.filter(q => q.t === 'c').slice(0, MOCK_CHOICE),
+      data.questions.filter(q => q.t === 'w').slice(0, MOCK_WRITE));
+  }
+  stopTimer();
+  S = { mode, list, idx: 0, correct: 0, results: [], remain: MOCK_MINUTES * 60 };
+  if (mode === 'mock'){
+    S.timer = setInterval(() => {
+      S.remain--;
+      renderTimer();
+      if (S.remain <= 0) finishSession();
+    }, 1000);
+  }
+  renderQuestion();
+}
+function stopTimer(){ if (S && S.timer){ clearInterval(S.timer); S.timer = null; } }
+function renderTimer(){
+  const t = S && S.mode === 'mock' ? `残り ${Math.floor(S.remain / 60)}:${String(S.remain % 60).padStart(2, '0')}` : '';
+  document.querySelectorAll('.timer').forEach(el => el.textContent = t);
+}
+function quitSession(){ stopTimer(); S = null; refreshModeScreen(); show('screen-mode'); }
+document.querySelectorAll('[data-quit]').forEach(b => b.addEventListener('click', quitSession));
+
+function setHead(screen, q){
+  screen.querySelector('.prog').textContent = `第${S.idx + 1}問 ／ 全${S.list.length}問`;
+  screen.querySelector('.cat').textContent = q.cat;
+  renderTimer();
+}
+function markWrong(qid, isWrong){
+  const arr = save.wrong[currentGrade.id];
+  const i = arr.indexOf(qid);
+  if (isWrong && i < 0) arr.push(qid);
+  if (!isWrong && S.mode === 'review' && i >= 0) arr.splice(i, 1);
+  persist();
+}
+function record(q, ok, myAnswer){
+  S.results.push({ q, ok, myAnswer });
+  if (ok) S.correct++;
+  markWrong(q.id, !ok);
+}
+function nextQuestion(){
+  S.idx++;
+  if (S.idx >= S.list.length) finishSession();
+  else renderQuestion();
+}
+function renderQuestion(){
+  const q = S.list[S.idx];
+  if (q.t === 'c') renderChoice(q); else renderWrite(q);
+}
+
+/* ----- choice questions ----- */
+let choiceState = null;
+function renderChoice(q){
+  const scr = document.getElementById('screen-quiz');
+  setHead(scr, q);
+  scr.querySelector('.qtext').textContent = q.q;
+  const fb = scr.querySelector('.feedback');
+  fb.className = 'feedback'; fb.innerHTML = '';
+  scr.querySelector('.next-row').classList.remove('show');
+  const box = scr.querySelector('.choices');
+  box.innerHTML = '';
+  choiceState = { picked: -1, judged: S.mode !== 'mock' ? false : 'mock' };
+  q.choices.forEach((c, i) => {
+    const b = document.createElement('button');
+    b.className = 'btn'; b.textContent = c;
+    b.addEventListener('click', () => {
+      if (S.mode === 'mock'){
+        choiceState.picked = i;
+        box.querySelectorAll('.btn').forEach(x => x.classList.remove('selected'));
+        b.classList.add('selected');
+        scr.querySelector('.next-row').classList.add('show');
+      } else {
+        if (choiceState.judged) return;
+        choiceState.judged = true;
+        const ok = i === q.ans;
+        box.querySelectorAll('.btn').forEach((x, xi) => {
+          x.disabled = true;
+          if (xi === q.ans) x.classList.add('correct');
+          else if (xi === i) x.classList.add('wrong');
+        });
+        fb.className = 'feedback show ' + (ok ? 'ok' : 'ng');
+        fb.innerHTML = `<span class="verdict">${ok ? '正解です' : '不正解です（正解は「' + q.choices[q.ans] + '」）'}</span>` + q.exp;
+        record(q, ok, c);
+        scr.querySelector('#quiz-next').textContent = S.idx + 1 >= S.list.length ? '結果を見る' : '次の問題へ';
+        scr.querySelector('.next-row').classList.add('show');
+      }
+    });
+    box.appendChild(b);
   });
+  scr.querySelector('#quiz-next').textContent = S.idx + 1 >= S.list.length ? '結果を見る' : '次の問題へ';
+  show('screen-quiz');
+}
+document.getElementById('quiz-next').addEventListener('click', () => {
+  if (S.mode === 'mock'){
+    const q = S.list[S.idx];
+    if (choiceState.picked < 0) return;
+    record(q, choiceState.picked === q.ans, q.choices[choiceState.picked]);
+  }
+  nextQuestion();
 });
-document.getElementById('btn-back-title').addEventListener('click', () => show('screen-title'));
-document.getElementById('btn-back-mode').addEventListener('click', () => show('screen-mode'));
+
+/* ----- writing questions ----- */
+const pad = document.getElementById('pad');
+const pctx = pad.getContext('2d');
+pctx.lineWidth = 7; pctx.lineCap = 'round'; pctx.lineJoin = 'round'; pctx.strokeStyle = '#26221a';
+let strokes = [], drawing = null;
+function padPos(ev){
+  const r = pad.getBoundingClientRect();
+  return [ (ev.clientX - r.left) * pad.width / r.width, (ev.clientY - r.top) * pad.height / r.height ];
+}
+pad.addEventListener('pointerdown', ev => {
+  if (writeJudged) return;
+  ev.preventDefault(); try{ pad.setPointerCapture(ev.pointerId); }catch(e){}
+  drawing = [padPos(ev)]; strokes.push(drawing);
+  pctx.beginPath(); pctx.moveTo(drawing[0][0], drawing[0][1]);
+});
+pad.addEventListener('pointermove', ev => {
+  if (!drawing) return;
+  const p = padPos(ev); drawing.push(p);
+  pctx.lineTo(p[0], p[1]); pctx.stroke();
+});
+pad.addEventListener('pointerup', () => { drawing = null; });
+let writeJudged = false;
+
+function normalizeStrokes(raw){
+  let minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9;
+  raw.forEach(st => st.forEach(p => {
+    minx = Math.min(minx, p[0]); maxx = Math.max(maxx, p[0]);
+    miny = Math.min(miny, p[1]); maxy = Math.max(maxy, p[1]);
+  }));
+  const w = Math.max(maxx - minx, 1), h = Math.max(maxy - miny, 1);
+  const scale = 93 / Math.max(w, h);
+  const ox = (109 - w * scale) / 2, oy = (109 - h * scale) / 2;
+  return raw.map(st => {
+    const pts = st.map(p => [ (p[0] - minx) * scale + ox, (p[1] - miny) * scale + oy ]);
+    return { s: pts[0], m: pts[Math.floor(pts.length / 2)], e: pts[pts.length - 1], pts };
+  });
+}
+function judgeWriting(q, raw){
+  const ref = gradeData().kanji[q.target];
+  if (!ref) return { ok: false, reason: '筆順データがありません。' };
+  if (raw.length !== ref.count)
+    return { ok: false, countWrong: true, refCount: ref.count, norm: raw.length ? normalizeStrokes(raw) : [] };
+  const norm = normalizeStrokes(raw);
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const bad = [];
+  ref.strokes.forEach((rs, i) => {
+    const u = norm[i];
+    if (dist(u.s, rs.s) > 20 || dist(u.e, rs.e) > 20 || dist(u.m, rs.m) > 26) bad.push(i + 1);
+  });
+  return { ok: bad.length === 0, bad, norm };
+}
+function overlaySVG(q, norm){
+  const ref = gradeData().kanji[q.target];
+  let s = '<svg viewBox="0 0 109 109" xmlns="http://www.w3.org/2000/svg">';
+  ref.strokes.forEach(rs => {
+    s += `<path d="${rs.d}" fill="none" stroke="#b3402a" stroke-opacity="0.35" stroke-width="4" stroke-linecap="round"/>`;
+  });
+  (norm || []).forEach(u => {
+    s += `<polyline points="${u.pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="#26221a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  });
+  return s + '</svg><div class="overlay-cap">薄い朱色が正しい筆順の字形、黒があなたの字です。<br>字形そのものは採点対象外で、画数と筆順で判定しています。</div>';
+}
+function renderWrite(q){
+  const scr = document.getElementById('screen-write');
+  setHead(scr, q);
+  scr.querySelector('.qtext').textContent = q.q;
+  strokes = []; drawing = null; writeJudged = false;
+  pctx.clearRect(0, 0, pad.width, pad.height);
+  const fb = document.getElementById('write-feedback');
+  fb.className = 'feedback'; fb.innerHTML = '';
+  document.getElementById('overlay-box').className = 'overlay-box';
+  document.getElementById('overlay-box').innerHTML = '';
+  document.getElementById('write-next-row').classList.remove('show');
+  document.getElementById('write-judge').textContent = S.mode === 'mock' ? '決定する' : '判定する';
+  document.getElementById('write-next').textContent = S.idx + 1 >= S.list.length ? '結果を見る' : '次の問題へ';
+  show('screen-write');
+}
+document.getElementById('write-clear').addEventListener('click', () => {
+  if (writeJudged) return;
+  strokes = []; pctx.clearRect(0, 0, pad.width, pad.height);
+});
+document.getElementById('write-judge').addEventListener('click', () => {
+  if (writeJudged || !strokes.length) return;
+  const q = S.list[S.idx];
+  const r = judgeWriting(q, strokes);
+  if (S.mode === 'mock'){
+    record(q, r.ok, q.target);
+    nextQuestion();
+    return;
+  }
+  writeJudged = true;
+  const fb = document.getElementById('write-feedback');
+  let verdict, cls;
+  if (r.ok){ verdict = '正解です'; cls = 'ok'; }
+  else if (r.countWrong){ verdict = `不正解です（画数が違います。正解は ${r.refCount} 画です）`; cls = 'ng'; }
+  else { verdict = `不正解です（${r.bad.join('、')} 画目の位置や向きが違うようです）`; cls = 'ng'; }
+  fb.className = 'feedback show ' + cls;
+  fb.innerHTML = `<span class="verdict">${verdict} ― 正解は「${q.target}」</span>` + q.exp;
+  const ob = document.getElementById('overlay-box');
+  ob.innerHTML = overlaySVG(q, r.norm); ob.classList.add('show');
+  record(q, r.ok, q.target);
+  document.getElementById('write-next-row').classList.add('show');
+});
+document.getElementById('write-next').addEventListener('click', nextQuestion);
+
+/* ----- result ----- */
+function finishSession(){
+  stopTimer();
+  const total = S.list.length, ok = S.correct;
+  document.getElementById('result-title').textContent =
+    (S.mode === 'mock' ? '模擬試験の結果' : S.mode === 'review' ? '復習の結果' : '試験対策編の結果') + `（${currentGrade.name}）`;
+  document.getElementById('result-score').textContent = `${ok} / ${total}`;
+  document.getElementById('result-sub').textContent =
+    `正解率 ${Math.round(ok / total * 100)}%`;
+  const badge = document.getElementById('result-badge');
+  badge.innerHTML = '';
+  const unlockEl = document.getElementById('unlock-note');
+  unlockEl.className = 'unlock-note'; unlockEl.textContent = '';
+  if (S.mode === 'mock'){
+    const pass = ok / total >= MOCK_PASS_RATE;
+    badge.innerHTML = `<span class="pass-badge${pass ? '' : ' fail'}">${pass ? '合格' : '不合格'}</span>`;
+    document.getElementById('result-sub').textContent +=
+      `（合格ライン ${Math.round(MOCK_PASS_RATE * 100)}%・本試験準拠の暫定基準）`;
+    const next = NEXT_UNLOCK[currentGrade.id];
+    if (pass && next && !save.unlocked[next]){
+      save.unlocked[next] = true; persist();
+      unlockEl.textContent = `新しい級が解放されました： ${GRADE_NAME[next]}`;
+      unlockEl.classList.add('show');
+    }
+  }
+  const wl = document.getElementById('wrong-list');
+  const wrongs = S.results.filter(r => !r.ok);
+  wl.innerHTML = wrongs.length ? '<p class="shelf-label">間違えた問題</p>' : '';
+  wrongs.forEach(r => {
+    const d = document.createElement('div');
+    d.className = 'wrong-item';
+    const ansText = r.q.t === 'c' ? r.q.choices[r.q.ans] : r.q.target;
+    d.innerHTML = `${r.q.q}<br><span class="wa">あなた： ${r.myAnswer}</span>　<span class="ca">正解： ${ansText}</span><br>${r.q.exp}`;
+    wl.appendChild(d);
+  });
+  S = null;
+  show('screen-result');
+}
+document.getElementById('result-to-mode').addEventListener('click', () => { refreshModeScreen(); show('screen-mode'); });
+document.getElementById('result-to-title').addEventListener('click', () => { renderShelf(); show('screen-title'); });
+
+window.__kaku = { get save(){ return save; }, get grade(){ return currentGrade; },
+  get session(){ return S; }, get data(){ return window.KAKU_DATA; } };
 </script>
 </body>
 </html>

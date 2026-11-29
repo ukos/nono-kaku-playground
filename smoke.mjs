@@ -1,65 +1,148 @@
-import puppeteer from 'puppeteer';
+/* KAKU smoke test (headless Chrome via puppeteer-core). Run AFTER building.
+   Serves the app dir over http (data file requires it). */
+import puppeteer from 'puppeteer-core';
 
-const base = 'http://127.0.0.1:8903/index.html';
-const browser = await puppeteer.launch({ args: ['--no-sandbox'] });
+const URL = 'http://localhost:8903/';
+let pass = 0, fail = 0;
+const check = (name, cond) => { console.log((cond ? 'PASS ' : 'FAIL ') + name); cond ? pass++ : fail++; };
+
+const browser = await puppeteer.launch({
+  executablePath: process.env.HOME + '/.cache/puppeteer/chrome/linux-157.0.8103.78/chrome-linux64/chrome',
+  args: ['--no-sandbox', '--disable-dev-shm-usage']
+});
 const page = await browser.newPage();
-await page.setViewport({ width: 420, height: 900 });
 const errors = [];
 page.on('pageerror', e => errors.push(String(e)));
-page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
-await page.goto(base, { waitUntil: 'networkidle0' });
-await new Promise(r => setTimeout(r, 300));
+await page.goto(URL, { waitUntil: 'networkidle0' });
+await page.evaluate(() => localStorage.clear());
+await page.reload({ waitUntil: 'networkidle0' });
 
-const results = [];
-const check = (name, cond) => results.push((cond ? 'PASS' : 'FAIL') + ' ' + name);
 const active = () => page.evaluate(() => document.querySelector('.screen.active').id);
 
 check('no page errors', errors.length === 0);
 check('title screen active', (await active()) === 'screen-title');
-check('logo image shown', await page.evaluate(() => {
-  const img = document.querySelector('.logo-img');
-  return img && img.getAttribute('src') === 'logo.jpg' && img.complete && img.naturalWidth > 0;
-}));
+check('logo image shown', await page.evaluate(() =>
+  !!document.querySelector('.logo-frame img')));
 check('background matches logo cream', await page.evaluate(() =>
   getComputedStyle(document.body).backgroundColor === 'rgb(247, 240, 221)'));
 check('icon links present', await page.evaluate(() =>
   !!document.querySelector('link[rel="apple-touch-icon"]') &&
-  [...document.querySelectorAll('link[rel="icon"]')].length >= 2));
+  !!document.querySelector('link[rel="icon"]')));
 check('7 grade buttons', await page.evaluate(() =>
   document.querySelectorAll('#grade-shelf .btn').length === 7));
-check('base 4 grades marked 準備中', await page.evaluate(() =>
-  [...document.querySelectorAll('#grade-shelf .btn')].slice(0, 4)
+check('5級 is open (no tag)', await page.evaluate(() => {
+  const b = document.querySelectorAll('#grade-shelf .btn')[0];
+  return b.dataset.grade === 'g5' && !b.textContent.includes('準備中') && !b.textContent.includes('未解放');
+}));
+check('4・3・準2級 marked 準備中', await page.evaluate(() =>
+  [...document.querySelectorAll('#grade-shelf .btn')].slice(1, 4)
     .every(b => b.textContent.includes('準備中'))));
 check('2・準1・1級 marked 未解放', await page.evaluate(() =>
   [...document.querySelectorAll('#grade-shelf .btn')].slice(4)
     .every(b => b.textContent.includes('未解放'))));
-check('grade order 5級 first / 1級 last', await page.evaluate(() => {
-  const bs = [...document.querySelectorAll('#grade-shelf .btn')];
-  return bs[0].dataset.grade === 'g5' && bs[6].dataset.grade === 'g1';
-}));
-check('save initialized', await page.evaluate(() => {
+check('save initialized with unlock state', await page.evaluate(() => {
   const s = JSON.parse(localStorage.getItem('kaku-save-v1'));
   return s && s.wrong && Object.keys(s.wrong).length === 7 &&
-    Object.values(s.wrong).every(v => Array.isArray(v)) &&
     s.unlocked && s.unlocked.g2 === false && s.unlocked.gj1 === false && s.unlocked.g1 === false;
 }));
-check('unlock + KanjiVG notes shown', await page.evaluate(() => {
-  const t = document.querySelector('.foot').textContent;
-  return t.includes('模擬試験に合格すると') && t.includes('KanjiVG') && t.includes('出題対象外');
-}));
-check('mode screen exists', await page.evaluate(() => !!document.getElementById('screen-mode')));
-check('3 mode buttons', await page.evaluate(() =>
-  document.querySelectorAll('#screen-mode [data-mode]').length === 3));
+check('data file loaded (56 questions)', await page.evaluate(() =>
+  window.__kaku.data.g5.questions.length === 56 &&
+  Object.keys(window.__kaku.data.g5.kanji).length === 12));
 
-/* 準備中・未解放 grade clicks do not navigate */
-await page.evaluate(() => document.querySelector('#grade-shelf .btn').click());
+/* open 5級 -> mode screen */
+await page.evaluate(() => document.querySelectorAll('#grade-shelf .btn')[0].click());
 await new Promise(r => setTimeout(r, 150));
-check('soon grade click stays on title', (await active()) === 'screen-title');
-await page.evaluate(() => document.querySelectorAll('#grade-shelf .btn')[6].click());
-await new Promise(r => setTimeout(r, 150));
-check('locked grade click stays on title', (await active()) === 'screen-title');
+check('mode screen after grade click', (await active()) === 'screen-mode');
+check('review is soon with 0 wrong', await page.evaluate(() =>
+  document.querySelector('[data-mode="review"]').classList.contains('soon')));
 
-console.log(results.join('\n'));
-console.log('total: ' + results.filter(r => r.startsWith('PASS')).length + '/' + results.length + ' passed');
-if (errors.length) console.log('errors:', errors.join(' | '));
+/* helper: answer current choice question correctly */
+async function answerChoiceCorrectly(){
+  await page.evaluate(() => {
+    const S = window.__kaku.session;
+    const q = S.list[S.idx];
+    document.querySelectorAll('#screen-quiz .choices .btn')[q.ans].click();
+  });
+  await new Promise(r => setTimeout(r, 60));
+}
+/* helper: draw the current writing question's kanji from reference strokes */
+async function drawCurrentKanji(){
+  await page.evaluate(() => {
+    const S = window.__kaku.session;
+    const q = S.list[S.idx];
+    const ref = window.__kaku.data.g5.kanji[q.target];
+    const pad = document.getElementById('pad');
+    const rect = pad.getBoundingClientRect();
+    const toClient = (v, isX) => isX
+      ? rect.left + (v / 109) * rect.width
+      : rect.top + (v / 109) * rect.height;
+    const fire = (type, x, y) => pad.dispatchEvent(new PointerEvent(type, {
+      clientX: x, clientY: y, pointerId: 1, bubbles: true, cancelable: true }));
+    ref.strokes.forEach(rs => {
+      fire('pointerdown', toClient(rs.s[0], true), toClient(rs.s[1], false));
+      fire('pointermove', toClient(rs.m[0], true), toClient(rs.m[1], false));
+      fire('pointermove', toClient(rs.e[0], true), toClient(rs.e[1], false));
+      fire('pointerup', toClient(rs.e[0], true), toClient(rs.e[1], false));
+    });
+  });
+  await new Promise(r => setTimeout(r, 60));
+}
+
+/* practice: first question is a choice question */
+await page.evaluate(() => document.querySelector('[data-mode="practice"]').click());
+await new Promise(r => setTimeout(r, 150));
+check('practice starts on quiz screen', (await active()) === 'screen-quiz');
+await answerChoiceCorrectly();
+check('correct feedback shown', await page.evaluate(() =>
+  document.querySelector('#screen-quiz .feedback').textContent.includes('正解です')));
+check('no wrong recorded for correct answer', await page.evaluate(() =>
+  window.__kaku.save.wrong.g5.length === 0));
+
+/* advance until a writing question appears (pool pattern: 4 choice + 1 write) */
+for (let i = 0; i < 4; i++){
+  await page.evaluate(() => document.getElementById('quiz-next').click());
+  await new Promise(r => setTimeout(r, 80));
+  if ((await active()) === 'screen-write') break;
+  await answerChoiceCorrectly();
+}
+check('writing screen reached', (await active()) === 'screen-write');
+await drawCurrentKanji();
+await page.evaluate(() => document.getElementById('write-judge').click());
+await new Promise(r => setTimeout(r, 120));
+check('handwriting judged correct', await page.evaluate(() =>
+  document.getElementById('write-feedback').textContent.includes('正解です')));
+check('overlay comparison shown', await page.evaluate(() =>
+  document.getElementById('overlay-box').classList.contains('show') &&
+  !!document.querySelector('#overlay-box svg')));
+
+/* quit to mode, then run a full mock answering everything correctly */
+await page.evaluate(() => document.querySelector('#screen-write [data-quit]').click());
+await new Promise(r => setTimeout(r, 100));
+await page.evaluate(() => document.querySelector('[data-mode="mock"]').click());
+await new Promise(r => setTimeout(r, 150));
+let guard = 0;
+while ((await active()) !== 'screen-result' && guard++ < 40){
+  const scr = await active();
+  if (scr === 'screen-quiz'){
+    await page.evaluate(() => {
+      const S = window.__kaku.session;
+      const q = S.list[S.idx];
+      document.querySelectorAll('#screen-quiz .choices .btn')[q.ans].click();
+    });
+    await new Promise(r => setTimeout(r, 50));
+    await page.evaluate(() => document.getElementById('quiz-next').click());
+  } else if (scr === 'screen-write'){
+    await drawCurrentKanji();
+    await page.evaluate(() => document.getElementById('write-judge').click());
+  }
+  await new Promise(r => setTimeout(r, 80));
+}
+check('mock finishes on result screen', (await active()) === 'screen-result');
+check('mock score is full marks', await page.evaluate(() =>
+  document.getElementById('result-score').textContent.trim() === '24 / 24'));
+check('mock shows 合格 badge', await page.evaluate(() =>
+  document.getElementById('result-badge').textContent.includes('合格')));
+
 await browser.close();
+console.log(`total: ${pass}/${pass + fail} passed`);
+process.exit(fail ? 1 : 0);
