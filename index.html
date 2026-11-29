@@ -171,7 +171,7 @@
       本アプリは、日本漢字能力検定（漢検）の試験対策を目的とした非公式の学習アプリです。問題は審査基準の範囲に沿って作成したオリジナル問題です。<br>
       筆順・画数のデータ： KanjiVG（CC BY-SA 3.0）
     </p>
-    <div class="ver">KAKU ver. 0.12</div>
+    <div class="ver">KAKU ver. 0.13</div>
   </section>
 
   <!-- ===== mode screen ===== -->
@@ -485,9 +485,10 @@ function judgeWriting(q, raw){
   const bad = [];
   ref.strokes.forEach((rs, i) => {
     const u = norm[i];
-    if (dist(u.s, rs.s) > 20 || dist(u.e, rs.e) > 20 || dist(u.m, rs.m) > 26) bad.push(i + 1);
+    /* 許容範囲は 2026-11-29 のユーザー決定で緩和（始点・終点28／中点34。外れた画は1画まで許す） */
+    if (dist(u.s, rs.s) > 28 || dist(u.e, rs.e) > 28 || dist(u.m, rs.m) > 34) bad.push(i + 1);
   });
-  return { ok: bad.length === 0, bad, norm };
+  return { ok: bad.length <= 1, bad, norm };
 }
 function overlaySVG(q, norm){
   const ref = gradeData().kanji[q.target];
@@ -531,7 +532,11 @@ document.getElementById('write-judge').addEventListener('click', () => {
   writeJudged = true;
   const fb = document.getElementById('write-feedback');
   let verdict, cls;
-  if (r.ok){ verdict = '正解です'; cls = 'ok'; }
+  if (r.ok){
+    verdict = (r.bad && r.bad.length)
+      ? `正解です（${r.bad[0]} 画目に少しずれがありましたが、許容範囲です）` : '正解です';
+    cls = 'ok';
+  }
   else if (r.countWrong){ verdict = `不正解です（画数が違います。正解は ${r.refCount} 画です）`; cls = 'ng'; }
   else { verdict = `不正解です（${r.bad.join('、')} 画目の位置や向きが違うようです）`; cls = 'ng'; }
   fb.className = 'feedback show ' + cls;
@@ -590,7 +595,7 @@ document.getElementById('result-to-mode').addEventListener('click', () => { refr
 document.getElementById('result-to-title').addEventListener('click', () => { renderShelf(); show('screen-title'); });
 
 window.__kaku = { get save(){ return save; }, get grade(){ return currentGrade; },
-  get session(){ return S; }, get data(){ return window.KAKU_DATA; } };
+  get session(){ return S; }, get data(){ return window.KAKU_DATA; }, judge: judgeWriting };
 </script>
 </body>
 </html>

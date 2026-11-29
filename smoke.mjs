@@ -157,6 +157,23 @@ check('1級 is fully open on the shelf (no 未解放・準備中 tag)', await pa
   return !b.textContent.includes('準備中') && !b.textContent.includes('未解放');
 }));
 
+/* handwriting tolerance (loosened 2026-11-29): one reversed long stroke is
+   forgiven, two are not. Reversing keeps the point set (and bbox) identical,
+   so other strokes normalize exactly as the reference. */
+check('handwriting: one off stroke is forgiven', await page.evaluate(() => {
+  const ref = window.__kaku.data.g1.kanji['亀'];
+  const longIdx = ref.strokes
+    .map((rs, i) => ({ i, len: Math.hypot(rs.e[0] - rs.s[0], rs.e[1] - rs.s[1]) }))
+    .filter(x => x.len > 35).map(x => x.i);
+  const mk = rev => ref.strokes.map((rs, i) => {
+    const pts = [rs.s, rs.m, rs.e];
+    return rev.includes(i) ? [...pts].reverse() : pts;
+  });
+  const one = window.__kaku.judge({ target: '亀' }, mk([longIdx[0]]));
+  const two = window.__kaku.judge({ target: '亀' }, mk([longIdx[0], longIdx[1]]));
+  return one.ok === true && two.ok === false;
+}));
+
 await browser.close();
 console.log(`total: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);
