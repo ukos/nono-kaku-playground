@@ -45,7 +45,7 @@ check('save initialized with unlock state', await page.evaluate(() => {
 }));
 check('data files loaded (per-grade question/kanji counts)', await page.evaluate(() => {
   const spec = { g8: [112, 28], g7: [112, 28], g6: [112, 28], g5: [112, 28], g4: [112, 28],
-    g3: [112, 28], gj2: [112, 28], g2: [112, 28], gj1: [112, 28], g1: [56, 12] };
+    g3: [112, 28], gj2: [112, 28], g2: [112, 28], gj1: [112, 28], g1: [112, 28] };
   return Object.entries(spec).every(([id, [nq, nk]]) =>
     window.__kaku.data[id].questions.length === nq &&
     Object.keys(window.__kaku.data[id].kanji).length === nk);
