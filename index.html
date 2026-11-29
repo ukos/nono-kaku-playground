@@ -171,7 +171,7 @@
       本アプリは、日本漢字能力検定（漢検）の試験対策を目的とした非公式の学習アプリです。問題は審査基準の範囲に沿って作成したオリジナル問題です。<br>
       筆順・画数のデータ： KanjiVG（CC BY-SA 3.0）
     </p>
-    <div class="ver">KAKU ver. 0.26</div>
+    <div class="ver">KAKU ver. 0.27</div>
   </section>
 
   <!-- ===== mode screen ===== -->
@@ -344,8 +344,8 @@ function startSession(mode){
   }
   else if (mode === 'mock'){
     list = interleave(
-      data.questions.filter(q => q.t === 'c').slice(0, MOCK_CHOICE),
-      data.questions.filter(q => q.t === 'w').slice(0, MOCK_WRITE));
+      shuffled(data.questions.filter(q => q.t === 'c')).slice(0, MOCK_CHOICE),
+      shuffled(data.questions.filter(q => q.t === 'w')).slice(0, MOCK_WRITE));
   }
   stopTimer();
   S = { mode, list, idx: 0, correct: 0, results: [], remain: (currentGrade.minutes || MOCK_MINUTES) * 60 };
@@ -395,6 +395,14 @@ function renderQuestion(){
 
 /* ----- choice questions ----- */
 let choiceState = null;
+function shuffled(arr){
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
 function renderChoice(q){
   const scr = document.getElementById('screen-quiz');
   setHead(scr, q);
@@ -404,24 +412,26 @@ function renderChoice(q){
   scr.querySelector('.next-row').classList.remove('show');
   const box = scr.querySelector('.choices');
   box.innerHTML = '';
-  choiceState = { picked: -1, judged: S.mode !== 'mock' ? false : 'mock' };
-  q.choices.forEach((c, i) => {
+  choiceState = { picked: -1, judged: S.mode !== 'mock' ? false : 'mock',
+    order: shuffled(q.choices.map((_, i) => i)) };
+  choiceState.order.forEach((oi, di) => {
+    const c = q.choices[oi];
     const b = document.createElement('button');
     b.className = 'btn'; b.textContent = c;
     b.addEventListener('click', () => {
       if (S.mode === 'mock'){
-        choiceState.picked = i;
+        choiceState.picked = oi;
         box.querySelectorAll('.btn').forEach(x => x.classList.remove('selected'));
         b.classList.add('selected');
         scr.querySelector('.next-row').classList.add('show');
       } else {
         if (choiceState.judged) return;
         choiceState.judged = true;
-        const ok = i === q.ans;
+        const ok = oi === q.ans;
         box.querySelectorAll('.btn').forEach((x, xi) => {
           x.disabled = true;
-          if (xi === q.ans) x.classList.add('correct');
-          else if (xi === i) x.classList.add('wrong');
+          if (choiceState.order[xi] === q.ans) x.classList.add('correct');
+          else if (xi === di) x.classList.add('wrong');
         });
         fb.className = 'feedback show ' + (ok ? 'ok' : 'ng');
         fb.innerHTML = `<span class="verdict">${ok ? '正解です' : '不正解です（正解は「' + q.choices[q.ans] + '」）'}</span>` + q.exp;
