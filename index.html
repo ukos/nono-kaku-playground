@@ -38,6 +38,7 @@
     border-radius:3px; padding:2px 8px; margin-top:2px;
   }
   .btn.soon{color:#8a8172; border-color:#b6ab90; background:var(--paper2); cursor:default;}
+  .btn .tag.lock{background:var(--indigo);}
   .foot{margin-top:20px;font-size:11px;line-height:1.7;color:var(--ink2);}
   .ver{margin-top:6px;font-size:11px;color:#9a917e;text-align:right;}
 
@@ -64,9 +65,11 @@
     <div id="grade-shelf"></div>
 
     <p class="foot">
+      準1級は2級の模擬試験に合格すると、1級は準1級の模擬試験に合格すると解放されます。<br>
+      ※準1級・1級では、筆順データ（KanjiVG）に収録のない一部の漢字は出題対象外です。<br>
       本アプリは、日本漢字能力検定（漢検）の試験対策を目的とした非公式の学習アプリです。問題は審査基準の範囲に沿って作成したオリジナル問題です。
     </p>
-    <div class="ver">KAKU ver. 0.2</div>
+    <div class="ver">KAKU ver. 0.3</div>
   </section>
 
   <!-- ===== mode ===== -->
@@ -90,27 +93,28 @@
 
 <script>
 'use strict';
-/* ===== grades: 10級〜1級の12級（棚の表示順は易しい順） ===== */
+/* ===== grades: 対象は2〜5級＋解放級の準1・1級（棚の表示順は易しい順） ===== */
 const GRADES = [
-  { id:'g10', name:'10級' }, { id:'g9', name:'9級' }, { id:'g8', name:'8級' },
-  { id:'g7',  name:'7級'  }, { id:'g6', name:'6級' }, { id:'g5', name:'5級' },
-  { id:'g4',  name:'4級'  }, { id:'g3', name:'3級' }, { id:'gj2', name:'準2級' },
-  { id:'g2',  name:'2級'  }, { id:'gj1', name:'準1級' }, { id:'g1', name:'1級' }
+  { id:'g5',  name:'5級'   }, { id:'g4', name:'4級' }, { id:'g3', name:'3級' },
+  { id:'gj2', name:'準2級' }, { id:'g2', name:'2級' },
+  { id:'gj1', name:'準1級', locked:true }, { id:'g1', name:'1級', locked:true }
 ];
-/* 収録済みの級はここへ id を追加する（v0.1 は全級準備中） */
+/* 収録済みの級はここへ id を追加する（v0.3 は全級準備中） */
 const OPEN_GRADES = new Set([]);
 
 /* ===== save ===== */
 const SAVE_KEY = 'kaku-save-v1';
 function loadSave(){
-  try{
-    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (s && typeof s === 'object' && s.wrong) return s;
-  }catch(e){}
-  const init = { wrong:{} };
-  GRADES.forEach(g => { init.wrong[g.id] = []; });
-  localStorage.setItem(SAVE_KEY, JSON.stringify(init));
-  return init;
+  let s = null;
+  try{ s = JSON.parse(localStorage.getItem(SAVE_KEY)); }catch(e){}
+  if (!s || typeof s !== 'object') s = {};
+  if (!s.wrong || typeof s.wrong !== 'object') s.wrong = {};
+  if (!s.unlocked || typeof s.unlocked !== 'object') s.unlocked = {};
+  GRADES.forEach(g => { if (!Array.isArray(s.wrong[g.id])) s.wrong[g.id] = []; });
+  if (typeof s.unlocked.gj1 !== 'boolean') s.unlocked.gj1 = false;
+  if (typeof s.unlocked.g1 !== 'boolean') s.unlocked.g1 = false;
+  localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+  return s;
 }
 const save = loadSave();
 
@@ -126,10 +130,12 @@ let currentGrade = null;
 const shelf = document.getElementById('grade-shelf');
 GRADES.forEach(g => {
   const b = document.createElement('button');
-  const open = OPEN_GRADES.has(g.id);
+  const locked = g.locked && !save.unlocked[g.id];
+  const open = !locked && OPEN_GRADES.has(g.id);
   b.className = 'btn' + (open ? '' : ' soon');
   b.dataset.grade = g.id;
-  b.innerHTML = g.name + (open ? '' : '<span class="tag">準備中</span>');
+  b.innerHTML = g.name + (locked ? '<span class="tag lock">未解放</span>'
+                     : open ? '' : '<span class="tag">準備中</span>');
   b.addEventListener('click', () => {
     if (!open) return;
     currentGrade = g;
