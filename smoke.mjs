@@ -30,12 +30,9 @@ check('icon links present', await page.evaluate(() =>
   !!document.querySelector('link[rel="icon"]')));
 check('7 grade buttons', await page.evaluate(() =>
   document.querySelectorAll('#grade-shelf .btn').length === 7));
-check('5級・4級・3級 are open (no tag)', await page.evaluate(() =>
-  [...document.querySelectorAll('#grade-shelf .btn')].slice(0, 3)
+check('5級・4級・3級・準2級 are open (no tag)', await page.evaluate(() =>
+  [...document.querySelectorAll('#grade-shelf .btn')].slice(0, 4)
     .every(b => !b.textContent.includes('準備中') && !b.textContent.includes('未解放'))));
-check('準2級 marked 準備中', await page.evaluate(() =>
-  [...document.querySelectorAll('#grade-shelf .btn')].slice(3, 4)
-    .every(b => b.textContent.includes('準備中'))));
 check('2・準1・1級 marked 未解放', await page.evaluate(() =>
   [...document.querySelectorAll('#grade-shelf .btn')].slice(4)
     .every(b => b.textContent.includes('未解放'))));
@@ -44,13 +41,13 @@ check('save initialized with unlock state', await page.evaluate(() => {
   return s && s.wrong && Object.keys(s.wrong).length === 7 &&
     s.unlocked && s.unlocked.g2 === false && s.unlocked.gj1 === false && s.unlocked.g1 === false;
 }));
-check('data files loaded (g5+g4+g3, 56 questions each)', await page.evaluate(() =>
-  ['g5', 'g4', 'g3'].every(id =>
+check('data files loaded (g5+g4+g3+gj2, 56 questions each)', await page.evaluate(() =>
+  ['g5', 'g4', 'g3', 'gj2'].every(id =>
     window.__kaku.data[id].questions.length === 56 &&
     Object.keys(window.__kaku.data[id].kanji).length === 12)));
 
-/* open 3級 -> mode screen (flow test runs on the newest grade) */
-await page.evaluate(() => document.querySelectorAll('#grade-shelf .btn')[2].click());
+/* open 準2級 -> mode screen (flow test runs on the newest grade) */
+await page.evaluate(() => document.querySelectorAll('#grade-shelf .btn')[3].click());
 await new Promise(r => setTimeout(r, 150));
 check('mode screen after grade click', (await active()) === 'screen-mode');
 check('review is soon with 0 wrong', await page.evaluate(() =>
@@ -96,7 +93,7 @@ await answerChoiceCorrectly();
 check('correct feedback shown', await page.evaluate(() =>
   document.querySelector('#screen-quiz .feedback').textContent.includes('正解です')));
 check('no wrong recorded for correct answer', await page.evaluate(() =>
-  window.__kaku.save.wrong.g3.length === 0));
+  window.__kaku.save.wrong.gj2.length === 0));
 
 /* advance until a writing question appears (pool pattern: 4 choice + 1 write) */
 for (let i = 0; i < 4; i++){
@@ -142,6 +139,15 @@ check('mock score is full marks', await page.evaluate(() =>
   document.getElementById('result-score').textContent.trim() === '24 / 24'));
 check('mock shows 合格 badge', await page.evaluate(() =>
   document.getElementById('result-badge').textContent.includes('合格')));
+check('passing 準2級 mock unlocks 2級', await page.evaluate(() =>
+  window.__kaku.save.unlocked.g2 === true &&
+  document.getElementById('unlock-note').textContent.includes('2級')));
+await page.evaluate(() => document.getElementById('result-to-title').click());
+await new Promise(r => setTimeout(r, 100));
+check('2級 shows 準備中 after unlock (no longer 未解放)', await page.evaluate(() => {
+  const b = document.querySelectorAll('#grade-shelf .btn')[4];
+  return b.textContent.includes('準備中') && !b.textContent.includes('未解放');
+}));
 
 await browser.close();
 console.log(`total: ${pass}/${pass + fail} passed`);
