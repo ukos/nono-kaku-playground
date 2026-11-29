@@ -30,14 +30,13 @@ check('icon links present', await page.evaluate(() =>
   !!document.querySelector('link[rel="icon"]')));
 check('10 grade buttons', await page.evaluate(() =>
   document.querySelectorAll('#grade-shelf .btn').length === 10));
-check('8級 and 5級・4級・3級・準2級 are open (no tag)', await page.evaluate(() => {
+check('8級・7級 and 5級・4級・3級・準2級 are open (no tag)', await page.evaluate(() => {
   const bs = [...document.querySelectorAll('#grade-shelf .btn')];
-  return [0, 3, 4, 5, 6].every(i =>
+  return [0, 1, 3, 4, 5, 6].every(i =>
     !bs[i].textContent.includes('準備中') && !bs[i].textContent.includes('未解放'));
 }));
-check('7級・6級 marked 準備中', await page.evaluate(() =>
-  [...document.querySelectorAll('#grade-shelf .btn')].slice(1, 3)
-    .every(b => b.textContent.includes('準備中'))));
+check('6級 marked 準備中', await page.evaluate(() =>
+  document.querySelectorAll('#grade-shelf .btn')[2].textContent.includes('準備中')));
 check('2・準1・1級 marked 未解放', await page.evaluate(() =>
   [...document.querySelectorAll('#grade-shelf .btn')].slice(7)
     .every(b => b.textContent.includes('未解放'))));
@@ -46,8 +45,8 @@ check('save initialized with unlock state', await page.evaluate(() => {
   return s && s.wrong && Object.keys(s.wrong).length === 10 &&
     s.unlocked && s.unlocked.g2 === false && s.unlocked.gj1 === false && s.unlocked.g1 === false;
 }));
-check('data files loaded (8 grades with data, 56 questions each)', await page.evaluate(() =>
-  ['g8', 'g5', 'g4', 'g3', 'gj2', 'g2', 'gj1', 'g1'].every(id =>
+check('data files loaded (9 grades with data, 56 questions each)', await page.evaluate(() =>
+  ['g8', 'g7', 'g5', 'g4', 'g3', 'gj2', 'g2', 'gj1', 'g1'].every(id =>
     window.__kaku.data[id].questions.length === 56 &&
     Object.keys(window.__kaku.data[id].kanji).length === 12)));
 
