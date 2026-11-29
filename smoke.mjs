@@ -43,10 +43,13 @@ check('save initialized with unlock state', await page.evaluate(() => {
   return s && s.wrong && Object.keys(s.wrong).length === 10 &&
     s.unlocked && s.unlocked.g2 === false && s.unlocked.gj1 === false && s.unlocked.g1 === false;
 }));
-check('data files loaded (all 10 grades, 56 questions each)', await page.evaluate(() =>
-  ['g8', 'g7', 'g6', 'g5', 'g4', 'g3', 'gj2', 'g2', 'gj1', 'g1'].every(id =>
-    window.__kaku.data[id].questions.length === 56 &&
-    Object.keys(window.__kaku.data[id].kanji).length === 12)));
+check('data files loaded (per-grade question/kanji counts)', await page.evaluate(() => {
+  const spec = { g8: [112, 28], g7: [56, 12], g6: [56, 12], g5: [56, 12], g4: [56, 12],
+    g3: [56, 12], gj2: [56, 12], g2: [56, 12], gj1: [56, 12], g1: [56, 12] };
+  return Object.entries(spec).every(([id, [nq, nk]]) =>
+    window.__kaku.data[id].questions.length === nq &&
+    Object.keys(window.__kaku.data[id].kanji).length === nk);
+}));
 
 /* open 1級 -> mode screen (flow test runs on the newest grade;
    note: 1級 is locked in a fresh save, so unlock it directly for the flow test) */
