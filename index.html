@@ -65,11 +65,11 @@
     <div id="grade-shelf"></div>
 
     <p class="foot">
-      準1級は2級の模擬試験に合格すると、1級は準1級の模擬試験に合格すると解放されます。<br>
+      2級は準2級の模擬試験に合格すると、準1級は2級の、1級は準1級の模擬試験に合格すると解放されます。<br>
       ※準1級・1級では、筆順データ（KanjiVG）に収録のない一部の漢字は出題対象外です。<br>
       本アプリは、日本漢字能力検定（漢検）の試験対策を目的とした非公式の学習アプリです。問題は審査基準の範囲に沿って作成したオリジナル問題です。
     </p>
-    <div class="ver">KAKU ver. 0.3</div>
+    <div class="ver">KAKU ver. 0.4</div>
   </section>
 
   <!-- ===== mode ===== -->
@@ -93,13 +93,14 @@
 
 <script>
 'use strict';
-/* ===== grades: 対象は2〜5級＋解放級の準1・1級（棚の表示順は易しい順） ===== */
+/* ===== grades: 初期は5〜準2級、2級から上は模擬試験合格で順に解放 ===== */
 const GRADES = [
   { id:'g5',  name:'5級'   }, { id:'g4', name:'4級' }, { id:'g3', name:'3級' },
-  { id:'gj2', name:'準2級' }, { id:'g2', name:'2級' },
+  { id:'gj2', name:'準2級' },
+  { id:'g2',  name:'2級',   locked:true },
   { id:'gj1', name:'準1級', locked:true }, { id:'g1', name:'1級', locked:true }
 ];
-/* 収録済みの級はここへ id を追加する（v0.3 は全級準備中） */
+/* 収録済みの級はここへ id を追加する（v0.4 は全級準備中） */
 const OPEN_GRADES = new Set([]);
 
 /* ===== save ===== */
@@ -111,6 +112,7 @@ function loadSave(){
   if (!s.wrong || typeof s.wrong !== 'object') s.wrong = {};
   if (!s.unlocked || typeof s.unlocked !== 'object') s.unlocked = {};
   GRADES.forEach(g => { if (!Array.isArray(s.wrong[g.id])) s.wrong[g.id] = []; });
+  if (typeof s.unlocked.g2 !== 'boolean') s.unlocked.g2 = false;
   if (typeof s.unlocked.gj1 !== 'boolean') s.unlocked.gj1 = false;
   if (typeof s.unlocked.g1 !== 'boolean') s.unlocked.g1 = false;
   localStorage.setItem(SAVE_KEY, JSON.stringify(s));

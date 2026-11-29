@@ -27,11 +27,11 @@ check('icon links present', await page.evaluate(() =>
   [...document.querySelectorAll('link[rel="icon"]')].length >= 2));
 check('7 grade buttons', await page.evaluate(() =>
   document.querySelectorAll('#grade-shelf .btn').length === 7));
-check('base 5 grades marked 準備中', await page.evaluate(() =>
-  [...document.querySelectorAll('#grade-shelf .btn')].slice(0, 5)
+check('base 4 grades marked 準備中', await page.evaluate(() =>
+  [...document.querySelectorAll('#grade-shelf .btn')].slice(0, 4)
     .every(b => b.textContent.includes('準備中'))));
-check('準1・1級 marked 未解放', await page.evaluate(() =>
-  [...document.querySelectorAll('#grade-shelf .btn')].slice(5)
+check('2・準1・1級 marked 未解放', await page.evaluate(() =>
+  [...document.querySelectorAll('#grade-shelf .btn')].slice(4)
     .every(b => b.textContent.includes('未解放'))));
 check('grade order 5級 first / 1級 last', await page.evaluate(() => {
   const bs = [...document.querySelectorAll('#grade-shelf .btn')];
@@ -41,7 +41,7 @@ check('save initialized', await page.evaluate(() => {
   const s = JSON.parse(localStorage.getItem('kaku-save-v1'));
   return s && s.wrong && Object.keys(s.wrong).length === 7 &&
     Object.values(s.wrong).every(v => Array.isArray(v)) &&
-    s.unlocked && s.unlocked.gj1 === false && s.unlocked.g1 === false;
+    s.unlocked && s.unlocked.g2 === false && s.unlocked.gj1 === false && s.unlocked.g1 === false;
 }));
 check('unlock + KanjiVG notes shown', await page.evaluate(() => {
   const t = document.querySelector('.foot').textContent;
