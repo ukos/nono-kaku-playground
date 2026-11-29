@@ -143,7 +143,9 @@ while ((await active()) !== 'screen-result' && guard++ < 40){
 }
 check('mock finishes on result screen', (await active()) === 'screen-result');
 check('mock score is full marks', await page.evaluate(() =>
-  document.getElementById('result-score').textContent.trim() === '24 / 24'));
+  document.getElementById('result-score').textContent.trim() === '30 / 30'));
+check('mock result shows the grade pass line (1級 = 80%)', await page.evaluate(() =>
+  document.getElementById('result-sub').textContent.includes('合格ライン 80%')));
 check('mock shows 合格 badge', await page.evaluate(() =>
   document.getElementById('result-badge').textContent.includes('合格')));
 check('passing 1級 mock shows no further unlock (final grade)', await page.evaluate(() =>

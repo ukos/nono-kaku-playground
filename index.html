@@ -171,7 +171,7 @@
       本アプリは、日本漢字能力検定（漢検）の試験対策を目的とした非公式の学習アプリです。問題は審査基準の範囲に沿って作成したオリジナル問題です。<br>
       筆順・画数のデータ： KanjiVG（CC BY-SA 3.0）
     </p>
-    <div class="ver">KAKU ver. 0.11</div>
+    <div class="ver">KAKU ver. 0.12</div>
   </section>
 
   <!-- ===== mode screen ===== -->
@@ -241,16 +241,19 @@
 <script>
 /* ===== grades: 初期は5〜準2級、2級から上は模擬試験合格で順に解放 ===== */
 const GRADES = [
-  { id:'g5',  name:'5級'   }, { id:'g4', name:'4級' }, { id:'g3', name:'3級' },
-  { id:'gj2', name:'準2級' },
-  { id:'g2',  name:'2級',   locked:true },
-  { id:'gj1', name:'準1級', locked:true }, { id:'g1', name:'1級', locked:true }
+  { id:'g5',  name:'5級',   pass:0.7 }, { id:'g4', name:'4級', pass:0.7 },
+  { id:'g3',  name:'3級',   pass:0.7 },
+  { id:'gj2', name:'準2級', pass:0.7 },
+  { id:'g2',  name:'2級',   locked:true, pass:0.8 },
+  { id:'gj1', name:'準1級', locked:true, pass:0.8 },
+  { id:'g1',  name:'1級',   locked:true, pass:0.8 }
 ];
 const OPEN_GRADES = new Set(['g5', 'g4', 'g3', 'gj2', 'g2', 'gj1', 'g1']);
 const NEXT_UNLOCK = { gj2:'g2', g2:'gj1', gj1:'g1' };
 const GRADE_NAME = Object.fromEntries(GRADES.map(g => [g.id, g.name]));
-/* 模擬試験の暫定基準（本試験準拠。合格判定の細部は未決のため暫定値） */
-const MOCK_CHOICE = 20, MOCK_WRITE = 4, MOCK_MINUTES = 60, MOCK_PASS_RATE = 0.7;
+/* 模擬試験の基準（協会の合格基準に準拠： 5級〜準2級は70%程度、2級・準1級・1級は80%程度。
+   制限時間60分・選択24問＋書き取り6問＝30問。2026-11-29 ユーザー承認で確定） */
+const MOCK_CHOICE = 24, MOCK_WRITE = 6, MOCK_MINUTES = 60;
 
 /* ===== save ===== */
 const SAVE_KEY = 'kaku-save-v1';
@@ -554,10 +557,15 @@ function finishSession(){
   const unlockEl = document.getElementById('unlock-note');
   unlockEl.className = 'unlock-note'; unlockEl.textContent = '';
   if (S.mode === 'mock'){
-    const pass = ok / total >= MOCK_PASS_RATE;
+    const rate = currentGrade.pass;
+    const pass = ok / total >= rate;
     badge.innerHTML = `<span class="pass-badge${pass ? '' : ' fail'}">${pass ? '合格' : '不合格'}</span>`;
     document.getElementById('result-sub').textContent +=
-      `（合格ライン ${Math.round(MOCK_PASS_RATE * 100)}%・本試験準拠の暫定基準）`;
+      `（合格ライン ${Math.round(rate * 100)}%・協会の合格基準に準拠）`;
+    if (!pass){
+      const need = Math.ceil(rate * total) - ok;
+      document.getElementById('result-sub').textContent += `　あと ${need} 問で合格でした`;
+    }
     const next = NEXT_UNLOCK[currentGrade.id];
     if (pass && next && !save.unlocked[next]){
       save.unlocked[next] = true; persist();
