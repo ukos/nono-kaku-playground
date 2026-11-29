@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>KAKU — Every Stroke Counts</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23f7f1e3'/%3E%3Crect x='4' y='4' width='56' height='56' fill='none' stroke='%231d1a16' stroke-width='3'/%3E%3Cpath d='M18 22 L46 22 L30 46' fill='none' stroke='%231d1a16' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='48' cy='46' r='5' fill='%23c73e1d'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --paper:#f7f1e3; --paper2:#efe6d0; --ink:#1d1a16; --ink2:#4a443b;
+    --vermillion:#c73e1d; --indigo:#2e4057; --line:#d8cdb2; --card:#fffdf6;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+    background:var(--paper); color:var(--ink);
+    touch-action:manipulation;
+  }
+  #app{max-width:480px;margin:0 auto;padding:16px 14px 32px;min-height:100vh;}
+  .screen{display:none;}
+  .screen.active{display:block;}
+
+  /* ---------- title ---------- */
+  .logo-box{
+    background:var(--card); border:2px solid var(--ink); border-radius:6px;
+    padding:28px 12px 22px; text-align:center; margin-top:10px;
+    box-shadow:0 2px 0 rgba(29,26,22,.25);
+  }
+  .logo-title{
+    font-size:64px; font-weight:900; letter-spacing:.14em; line-height:1;
+    color:var(--ink); text-shadow:2px 2px 0 rgba(199,62,29,.35);
+  }
+  .logo-sub{
+    display:inline-block; margin-top:14px; padding:5px 18px;
+    background:var(--ink); color:var(--paper); font-size:14px; letter-spacing:.18em;
+    border-radius:3px;
+  }
+  .logo-note{margin-top:12px;font-size:12px;color:var(--ink2);}
+  .shelf-head{margin:22px 2px 8px;font-size:14px;font-weight:700;color:var(--ink2);letter-spacing:.08em;}
+  .btn{
+    display:block; width:100%; text-align:left; white-space:nowrap; overflow:hidden;
+    font-size:17px; font-weight:700; color:var(--ink);
+    background:var(--card); border:1.5px solid var(--ink); border-radius:6px;
+    padding:14px 16px; margin:0 0 10px; cursor:pointer;
+  }
+  .btn:active{transform:translateY(1px);}
+  .btn .tag{
+    float:right; font-size:12px; font-weight:700; color:#fff; background:#9a917e;
+    border-radius:3px; padding:2px 8px; margin-top:2px;
+  }
+  .btn.soon{color:#8a8172; border-color:#b6ab90; background:var(--paper2); cursor:default;}
+  .foot{margin-top:20px;font-size:11px;line-height:1.7;color:var(--ink2);}
+  .ver{margin-top:6px;font-size:11px;color:#9a917e;text-align:right;}
+
+  /* ---------- mode ---------- */
+  .mode-head{font-size:22px;font-weight:900;margin:8px 2px 4px;}
+  .mode-sub{font-size:13px;color:var(--ink2);margin:0 2px 18px;}
+  .btn .desc{display:block;font-size:12px;font-weight:400;color:var(--ink2);margin-top:3px;white-space:normal;}
+  .back-btn{
+    display:block;width:100%;text-align:left;white-space:nowrap;
+    font-size:15px;font-weight:700;color:var(--paper);
+    background:var(--indigo);border:none;border-radius:6px;
+    padding:13px 16px;margin:18px 0 0;cursor:pointer;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== title ===== -->
+  <section id="screen-title" class="screen active">
+    <div class="logo-box">
+      <div class="logo-title">KAKU</div>
+      <div class="logo-sub">Every Stroke Counts</div>
+      <div class="logo-note">ロゴ画像は準備中です</div>
+    </div>
+
+    <div class="shelf-head">級を選んでください</div>
+    <div id="grade-shelf"></div>
+
+    <p class="foot">
+      本アプリは、日本漢字能力検定（漢検）の試験対策を目的とした非公式の学習アプリです。問題は審査基準の範囲に沿って作成したオリジナル問題です。
+    </p>
+    <div class="ver">KAKU ver. 0.1</div>
+  </section>
+
+  <!-- ===== mode ===== -->
+  <section id="screen-mode" class="screen">
+    <div class="mode-head" id="mode-grade-name"></div>
+    <p class="mode-sub">モードを選んでください</p>
+    <button class="btn" data-mode="study">試験対策編<span class="desc">分野ごとに解いて、その場で解説を確認します</span></button>
+    <button class="btn" data-mode="mock">模擬試験<span class="desc">本番の形式で通しで解きます（字形は採点対象外です）</span></button>
+    <button class="btn" data-mode="review">間違えた問題の復習<span class="desc">間違えた問題だけを解き直します</span></button>
+    <button class="back-btn" id="btn-back-title">← 級の選択へ戻る</button>
+  </section>
+
+  <!-- ===== placeholder (per-mode body, built out from v0.2) ===== -->
+  <section id="screen-soon" class="screen">
+    <div class="mode-head" id="soon-head"></div>
+    <p class="mode-sub">このモードは準備中です。</p>
+    <button class="back-btn" id="btn-back-mode">← モード選択へ戻る</button>
+  </section>
+
+</div>
+
+<script>
+'use strict';
+/* ===== grades: 10級〜1級の12級（棚の表示順は易しい順） ===== */
+const GRADES = [
+  { id:'g10', name:'10級' }, { id:'g9', name:'9級' }, { id:'g8', name:'8級' },
+  { id:'g7',  name:'7級'  }, { id:'g6', name:'6級' }, { id:'g5', name:'5級' },
+  { id:'g4',  name:'4級'  }, { id:'g3', name:'3級' }, { id:'gj2', name:'準2級' },
+  { id:'g2',  name:'2級'  }, { id:'gj1', name:'準1級' }, { id:'g1', name:'1級' }
+];
+/* 収録済みの級はここへ id を追加する（v0.1 は全級準備中） */
+const OPEN_GRADES = new Set([]);
+
+/* ===== save ===== */
+const SAVE_KEY = 'kaku-save-v1';
+function loadSave(){
+  try{
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (s && typeof s === 'object' && s.wrong) return s;
+  }catch(e){}
+  const init = { wrong:{} };
+  GRADES.forEach(g => { init.wrong[g.id] = []; });
+  localStorage.setItem(SAVE_KEY, JSON.stringify(init));
+  return init;
+}
+const save = loadSave();
+
+/* ===== screens ===== */
+function show(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+/* ===== grade shelf ===== */
+let currentGrade = null;
+const shelf = document.getElementById('grade-shelf');
+GRADES.forEach(g => {
+  const b = document.createElement('button');
+  const open = OPEN_GRADES.has(g.id);
+  b.className = 'btn' + (open ? '' : ' soon');
+  b.dataset.grade = g.id;
+  b.innerHTML = g.name + (open ? '' : '<span class="tag">準備中</span>');
+  b.addEventListener('click', () => {
+    if (!open) return;
+    currentGrade = g;
+    document.getElementById('mode-grade-name').textContent = g.name;
+    show('screen-mode');
+  });
+  shelf.appendChild(b);
+});
+
+/* ===== mode ===== */
+document.querySelectorAll('#screen-mode [data-mode]').forEach(b => {
+  b.addEventListener('click', () => {
+    document.getElementById('soon-head').textContent =
+      (currentGrade ? currentGrade.name : '') + ' ― ' + b.textContent.trim();
+    show('screen-soon');
+  });
+});
+document.getElementById('btn-back-title').addEventListener('click', () => show('screen-title'));
+document.getElementById('btn-back-mode').addEventListener('click', () => show('screen-mode'));
+</script>
+</body>
+</html>
