@@ -171,7 +171,7 @@
       本アプリは、日本漢字能力検定（漢検）の試験対策を目的とした非公式の学習アプリです。問題は審査基準の範囲に沿って作成したオリジナル問題です。<br>
       筆順・画数のデータ： KanjiVG（CC BY-SA 3.0）
     </p>
-    <div class="ver">KAKU ver. 0.8</div>
+    <div class="ver">KAKU ver. 0.9</div>
   </section>
 
   <!-- ===== mode screen ===== -->
@@ -235,6 +235,7 @@
 <script src="data/g4.js"></script>
 <script src="data/g3.js"></script>
 <script src="data/gj2.js"></script>
+<script src="data/g2.js"></script>
 <script>
 /* ===== grades: 初期は5〜準2級、2級から上は模擬試験合格で順に解放 ===== */
 const GRADES = [
@@ -243,7 +244,7 @@ const GRADES = [
   { id:'g2',  name:'2級',   locked:true },
   { id:'gj1', name:'準1級', locked:true }, { id:'g1', name:'1級', locked:true }
 ];
-const OPEN_GRADES = new Set(['g5', 'g4', 'g3', 'gj2']);
+const OPEN_GRADES = new Set(['g5', 'g4', 'g3', 'gj2', 'g2']);
 const NEXT_UNLOCK = { gj2:'g2', g2:'gj1', gj1:'g1' };
 const GRADE_NAME = Object.fromEntries(GRADES.map(g => [g.id, g.name]));
 /* 模擬試験の暫定基準（本試験準拠。合格判定の細部は未決のため暫定値） */
